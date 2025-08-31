@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BizSheet – Voice-to-Excel for Local Businesses</title>
+  <link rel="stylesheet" href="./styles.css" />
+
+  <!-- SheetJS for .xlsx generation -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.20.0/dist/xlsx.full.min.js" defer></script>
+
+  <!-- App -->
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">📊</div>
+      <h1 id="appTitle">BizSheet</h1>
+    </div>
+
+    <div class="header-actions">
+      <div class="lang-switch">
+        <label for="langSelect" class="sr-only">Language</label>
+        <select id="langSelect" aria-label="Language">
+          <option value="en">English</option>
+          <option value="bn">বাংলা</option>
+        </select>
+      </div>
+
+      <button id="openSettings" class="btn ghost" data-i18n="settings">Settings</button>
+      <a class="btn primary" href="#sheetTab" data-i18n="getStarted">Get started</a>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Main sections">
+    <button class="tab active" role="tab" aria-selected="true" aria-controls="sheetTab" id="tabSheet" data-i18n="tabSheet">Sheet Builder</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="chatTab" id="tabChat" data-i18n="tabChat">AI Chat</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="storageTab" id="tabStorage" data-i18n="tabStorage">Storage</button>
+  </nav>
+
+  <main>
+    <!-- SHEET BUILDER -->
+    <section id="sheetTab" class="panel active" role="tabpanel" aria-labelledby="tabSheet">
+      <div class="card">
+        <h2 data-i18n="sheetBuilderTitle">Create a Business Analysis Sheet</h2>
+        <p class="muted" data-i18n="sheetBuilderDesc">
+          Speak or paste raw business info (sales, costs, items, branches, dates). The AI will structure it into an Excel sheet you can preview, download, or save.
+        </p>
+
+        <div class="input-row">
+          <label for="rawInput" data-i18n="rawInfoLabel">Raw info</label>
+          <textarea id="rawInput" rows="6" placeholder="e.g., Sales: 120000 this month; Expenses: rent 20000, staff 35000, utilities 8000; Branches: Dhaka, Chittagong;"></textarea>
+        </div>
+
+        <div class="controls">
+          <button id="micRaw" class="btn" aria-pressed="false">
+            <span class="btn-ico">🎙️</span>
+            <span data-i18n="voiceInput">Voice input</span>
+          </button>
+
+          <button id="genSheet" class="btn primary">
+            <span class="btn-ico">✨</span>
+            <span data-i18n="generateSheet">Generate Sheet</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i18n="previewTitle">Preview</h3>
+          <div class="preview-actions">
+            <input id="fileName" type="text" placeholder="My_Business_Analysis.xlsx" aria-label="Filename" />
+            <button id="micName" class="btn ghost" title="Name with voice">🎙️</button>
+            <button id="downloadXlsx" class="btn" disabled>
+              ⬇️ <span data-i18n="download">Download</span>
+            </button>
+            <button id="saveSheet" class="btn success" disabled>
+              💾 <span data-i18n="save">Save</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="previewWrap" class="table-scroll">
+          <table id="previewTable" aria-live="polite"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI CHAT -->
+    <section id="chatTab" class="panel" role="tabpanel" aria-labelledby="tabChat">
+      <div class="card">
+        <h2 data-i18n="chatTitle">Ask the AI</h2>
+        <p class="muted" data-i18n="chatDesc">
+          Ask questions about your saved sheets (performance, trends, recommendations). The bot remembers the last 10 messages and can use your stored data.
+        </p>
+
+        <div class="chat-head">
+          <label class="switch">
+            <input type="checkbox" id="useStorageContext" checked />
+            <span class="slider"></span>
+          </label>
+          <span class="switch-label" data-i18n="useStorageData">Use Storage data</span>
+          <button id="clearChat" class="btn ghost" title="Clear chat" data-i18n="clearChat">Clear</button>
+        </div>
+
+        <div id="chatWindow" class="chat-window" aria-live="polite"></div>
+
+        <div class="chat-input">
+          <textarea id="chatInput" rows="2" placeholder="Ask anything about your business..."></textarea>
+          <div class="chat-actions">
+            <button id="micChat" class="btn" title="Speak">🎙️</button>
+            <button id="sendChat" class="btn primary" data-i18n="send">Send</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STORAGE -->
+    <section id="storageTab" class="panel" role="tabpanel" aria-labelledby="tabStorage">
+      <div class="card">
+        <h2 data-i18n="storageTitle">Saved Sheets</h2>
+        <p class="muted" data-i18n="storageDesc">
+          Your saved analysis sheets live here. Preview, download, or delete. The chat can reference these.
+        </p>
+
+        <div id="storageList" class="storage-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SETTINGS MODAL -->
+  <dialog id="settingsModal" class="modal">
+    <form method="dialog" class="modal-content">
+      <header class="modal-head">
+        <h3 data-i18n="settings">Settings</h3>
+        <button id="closeSettings" class="btn icon" title="Close">✖️</button>
+      </header>
+
+      <div class="modal-body">
+        <label for="apiKey" data-i18n="geminiKey">Gemini API Key</label>
+        <input id="apiKey" type="password" placeholder="AIzaSyApd3uHbTaEJVGsyGmVDz72KnuyijZGuIc" />
+
+        <label for="modelName" data-i18n="modelName">Model</label>
+        <select id="modelName">
+          <option value="gemini-1.5-flash-latest">gemini-1.5-flash-latest</option>
+          <option value="gemini-1.5-pro-latest">gemini-1.5-pro-latest</option>
+        </select>
+
+        <p class="muted small" data-i18n="privacyNote">
+          Your key is never sent anywhere except directly to Google’s API from your browser. It’s saved in your browser storage, not our servers.
+        </p>
+      </div>
+
+      <footer class="modal-foot">
+        <button id="saveSettings" class="btn success" value="default" data-i18n="save">Save</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <footer class="app-foot">
+    <span>© <span id="year"></span> BizSheet</span>
+    <span class="dot">•</span>
+    <a href="https://ai.google.dev/" target="_blank" rel="noopener">Powered by Gemini</a>
+  </footer>
+</body>
+</html>
